@@ -1,0 +1,117 @@
+# LogiTrack: Smart Parcel Hub & Dynamic Dispatch Engine
+
+A pure, dependency-free **Java (JDK 21)** desktop simulation of an automated courier sorting and dispatch hub built for **BIC2214: Data Structures & Algorithms** (UCSI University Bangladesh Campus, Sept 2026).
+
+> **Status:** Complete Java 21 application including custom data structures, core algorithms, central hub controller, 3-tab Swing Desktop GUI (`com.logitrack.ui`), automated test suite, empirical benchmarks ($10^2$ to $10^5$), and BIC2214 academic documentation.
+
+---
+
+## Key Design Constraints & Compliance
+
+- **Zero External Dependencies:** Pure Java (`javac` / `java` on JDK 21) with no Maven/Gradle or third-party JARs.
+- **No Built-In Collection Shortcuts:** Zero imports of `ArrayList`, `PriorityQueue`, `LinkedList`, `TreeMap`, `HashMap`, or `Arrays.sort` anywhere in the core (`model`, `datastructures`, `algorithms`, `engine`). Every structure and buffer uses raw Java arrays and custom node pointers.
+- **Strict Resource Caps:**
+  - **3 Data Structures:**
+    1. `ParcelPriorityQueue` — Array-backed Min-Heap (`CRITICAL` < `EXPRESS` < `STANDARD` with FIFO `arrivalSequence` tie-breaking, dynamic $2\times$ resizing, and heap repair on cancellation).
+    2. `BayCircularQueue` — Fixed 4-bay Circular Array using modulo wrapping `(index + 1) % capacity` in $O(1)$ time.
+    3. `ParcelBST` — Pointer-based Binary Search Tree keyed on `trackingId` supporting recursive `insert`, `search`, 3-case `delete` (0/1/2 children via In-Order Successor), and $O(n)$ `inOrderTraversal`.
+  - **2 Algorithms:**
+    1. `ParcelMergeSort` — Stable recursive MergeSort ($O(n \log n)$ time, $O(n)$ space) across `TRACKING_ID`, `WEIGHT_ASC`, `WEIGHT_DESC`, `DESTINATION_ZONE`, and `PRIORITY_ORDER`.
+    2. `ParcelBinarySearch` — Iterative Binary Search ($O(\log n)$ time, $O(1)$ space) returning exact index and comparison count.
+
+---
+
+## Repository Layout
+
+```text
+Logitrack/
+├── src/com/logitrack/
+│   ├── Main.java                             # Swing GUI launcher (default) or 4-stage CLI runner (--cli)
+│   ├── ui/
+│   │   ├── Theme.java                        # Warm #F8F6F5 / #FF3301-#FF6100 palette & typography
+│   │   ├── UiWidgets.java                    # Rounded cards, pill buttons, search pills, badges, bars
+│   │   ├── SidebarPanel.java                 # Custom left navigation rail + Optimized Hub Status card
+│   │   ├── AddParcelDialog.java              # Validated modal parcel intake dialog
+│   │   ├── BSTCanvasPanel.java               # Custom Graphics2D BST tree map + active search ring
+│   │   ├── LiveHubPanel.java                 # Tab 1: Incoming Dock + Master Registry BST + Loading Bays
+│   │   ├── ManifestSortPanel.java            # Tab 2: BST Sync + MergeSort controls + Binary Search row highlight
+│   │   ├── BenchmarkChartPanel.java          # Graphics2D empirical O(n log n) vs O(log n) curve chart
+│   │   ├── DiagnosticsPanel.java             # Tab 3: Live benchmark runner + verification PASS/FAIL list
+│   │   └── MainDashboard.java                # Top-level Swing JFrame integrating all 3 tabs
+│   ├── model/
+│   │   ├── ParcelStatus.java                 # IN_QUEUE, LOADED_IN_BAY, DISPATCHED
+│   │   ├── PriorityLevel.java                # CRITICAL(1), EXPRESS(2), STANDARD(3)
+│   │   ├── Parcel.java                       # Domain model + FIFO arrivalSequence + priority comparator
+│   │   └── DeliveryBay.java                  # Fixed-capacity (3) van loading bay
+│   ├── datastructures/
+│   │   ├── ParcelPriorityQueue.java          # DS 1/3: Array-backed Min-Heap
+│   │   ├── BayCircularQueue.java             # DS 2/3: Modulo Circular Array
+│   │   └── ParcelBST.java                    # DS 3/3: Custom Node-Pointer BST
+│   ├── algorithms/
+│   │   ├── SortCriteria.java                 # Manifest sorting keys
+│   │   ├── ParcelMergeSort.java              # Alg 1/2: Stable recursive MergeSort
+│   │   ├── SearchResult.java                 # Binary search outcome + comparison count
+│   │   └── ParcelBinarySearch.java           # Alg 2/2: Iterative Binary Search
+│   └── engine/
+│       ├── LogiTrackEngine.java              # Central IPO coordinator (4-stage pipeline)
+│       ├── OperationResult.java              # Intake/removal response
+│       ├── DispatchResult.java               # Dispatch & bay rotation response
+│       ├── LookupResult.java                 # Side-by-side BST vs Binary Search metrics
+│       └── ManifestResult.java               # Sorted manifest + elapsed nanoseconds
+├── test/com/logitrack/test/
+│   ├── LogiTrackTestSuite.java               # 15 automated test groups (normal, empty, invalid, dup, boundary)
+│   └── BenchmarkRunner.java                  # Empirical System.nanoTime() scaling suite (N = 10^2 .. 10^5)
+├── scripts/
+│   ├── common.ps1                            # Shared JDK 21 resolver
+│   ├── build.ps1                             # Clean compile to out/
+│   ├── test.ps1                              # Run LogiTrackTestSuite
+│   ├── benchmark.ps1                         # Run BenchmarkRunner
+│   └── run-cli.ps1                           # Run Main CLI demo
+└── docs/
+    ├── PROJECT_REPORT.md                     # Full BIC2214 technical report draft
+    ├── ALGORITHMS_PSEUDOCODE.md              # Step-by-step pseudocode for all DS & algorithms
+    ├── TEST_CASES_AND_BENCHMARKS.md          # Complete test matrix & observed benchmark tables
+    └── PRESENTATION_VIVA_GUIDE.md            # Team module split, demo script & viva Q&A
+```
+
+---
+
+## Build, Test & Run (Windows PowerShell)
+
+All scripts automatically detect `javac`/`java` on `PATH` or under `C:\Program Files\Eclipse Adoptium\jdk-21*`:
+
+```powershell
+# Launch the Swing Desktop GUI
+powershell -ExecutionPolicy Bypass -File .\scripts\run-gui.ps1
+
+# Compile all source and test files into out/
+powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
+
+# Run all 15 automated test groups
+powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1
+
+# Run empirical Big-O benchmarks (N = 100 to 100,000)
+powershell -ExecutionPolicy Bypass -File .\scripts\benchmark.ps1
+
+# Run the end-to-end 4-stage console demonstration
+powershell -ExecutionPolicy Bypass -File .\scripts\run-cli.ps1
+```
+
+Or compile and run manually from the repository root with JDK 21 on `PATH`:
+
+```powershell
+mkdir out -Force
+javac -encoding UTF-8 -d out (Get-ChildItem src, test -Filter *.java -Recurse).FullName
+java -cp out com.logitrack.test.LogiTrackTestSuite
+java -cp out com.logitrack.test.BenchmarkRunner
+java -cp out com.logitrack.Main
+```
+
+---
+
+## Verified Summary
+
+- **Automated Tests:** `15 passed, 0 failed` across Normal Data, Empty Structures, Invalid Inputs, Duplicate Keys, Boundary Cases, Bay Rotations, Heap Cancellations, and 0/1/2-Child BST Deletions.
+- **Empirical Scaling (`BenchmarkRunner`):**
+  - `ParcelMergeSort`: `0.0125 ms` ($N=100$) → `0.6865 ms` ($N=1{,}000$) → `1.3125 ms` ($N=10{,}000$) → `17.9795 ms` ($N=100{,}000$).
+  - `ParcelBinarySearch`: `6.03` avg steps ($N=100$) → `9.21` ($N=1{,}000$) → `12.69` ($N=10{,}000$) → `15.95` ($N=100{,}000$), confirming logarithmic $O(\log n)$ growth.
