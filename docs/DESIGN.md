@@ -1,21 +1,10 @@
-# BIC2214 Technical Project Report
+# LogiTrack Design Notes
 
-## LogiTrack: Smart Parcel Hub & Dynamic Dispatch Engine
+Technical design of **LogiTrack: Smart Parcel Hub & Dynamic Dispatch Engine** — architecture, data structures, algorithms, complexity analysis, and known limitations.
 
-**Course:** BIC2214 — Data Structures & Algorithms  
-**Institution:** UCSI University Bangladesh Campus (FCSDI)  
-**Semester:** September 2026  
-**Lecturer:** Dr. Syed Akhter Hossain  
-**Implementation Language:** Java (JDK 21, Pure Custom Implementations, Zero External Dependencies)
+**Language:** Java (JDK 21, pure custom implementations, zero external dependencies)
 
-### Team & Module Ownership
-
-| Member | Student ID | Modules | Report Section |
-|---|---|---|---|
-| `Sadika Ahmed Mahira` | `1702400196` | Heap (`ParcelPriorityQueue`) + `model/*` | §4.1 |
-| `Sharhee Saad Imam` | `1702400203` | Circular Queue (`BayCircularQueue`) + `DeliveryBay` + MergeSort (`ParcelMergeSort`) | §4.2, §5.1 |
-| `Adesh Khan` | `1702400220` | BST (`ParcelBST`) + Binary Search (`ParcelBinarySearch`) | §4.3, §5.2 |
-| `Hossain Mohammed Alfee Shahriar` | `1702500237` | `LogiTrackEngine` + `DiagnosticsService` (Summary / Demo) | §7 |
+See also: [ALGORITHMS_PSEUDOCODE.md](ALGORITHMS_PSEUDOCODE.md) and [TEST_CASES_AND_BENCHMARKS.md](TEST_CASES_AND_BENCHMARKS.md).
 
 ---
 
@@ -27,7 +16,7 @@ Modern courier sorting hubs handle continuous streams of incoming shipments with
 2. **Idle Loading Bays & Expensive Array Shifts:** Linear bay assignment forces delivery vans to wait while loading docks are unused or requires $O(n)$ element shifting every time a loaded van departs.
 3. **Slow Package Lookups & Disorganized Manifests:** Scanning unsorted shipment records linearly takes $O(n)$ time per query, degrading customer tracking responsiveness and end-of-day dispatch reporting.
 
-**LogiTrack** solves these three bottlenecks in a modular, object-oriented Java system strictly bounded to **3 custom Data Structures** and **2 core Algorithms**.
+**LogiTrack** solves these three bottlenecks in a modular, object-oriented Java system built from **3 custom data structures** and **2 core algorithms**.
 
 ---
 
@@ -62,14 +51,15 @@ LogiTrack enforces clean separation between domain models, raw data structures, 
 - **`com.logitrack.datastructures`**: `ParcelPriorityQueue`, `BayCircularQueue`, `ParcelBST` *(zero `java.util` collection imports)*
 - **`com.logitrack.algorithms`**: `SortCriteria`, `ParcelMergeSort`, `SearchResult`, `ParcelBinarySearch`
 - **`com.logitrack.engine`**: `LogiTrackEngine`, `OperationResult`, `DispatchResult`, `LookupResult`, `ManifestResult`
-- **`com.logitrack.Main`**: Console pipeline verifier
+- **`com.logitrack.ui`**: Swing desktop GUI
+- **`com.logitrack.Main`**: GUI launcher / console pipeline runner (`--cli`)
 - **`com.logitrack.test`**: `LogiTrackTestSuite`, `BenchmarkRunner`
 
-All internal activity logs and snapshots inside `LogiTrackEngine` use raw expandable Java arrays (`String[]`, `Parcel[]`) rather than `ArrayList`, ensuring no hidden fourth data structure exists.
+All internal activity logs and snapshots inside `LogiTrackEngine` use raw expandable Java arrays (`String[]`, `Parcel[]`) rather than `ArrayList`, so no hidden fourth data structure is involved.
 
 ---
 
-## 4. Data Structure Design & Justification (Max 3 DS)
+## 4. Data Structure Design & Justification
 
 ### 4.1 DS 1: `ParcelPriorityQueue` (Array-Backed Min-Heap)
 - **Design:** Dynamic array `Parcel[] heap` starting at capacity 16 and doubling manually via a `for` loop on overflow. Root `heap[0]` always stores the highest-urgency parcel determined by `PriorityLevel.getRank()` (`1=CRITICAL`, `2=EXPRESS`, `3=STANDARD`) and `arrivalSequence` FIFO tie-breaking. Supports `removeByTrackingId(int)` via linear index scan followed by `siftUp` + `siftDown` heap restoration.
@@ -85,7 +75,7 @@ All internal activity logs and snapshots inside `LogiTrackEngine` use raw expand
 
 ---
 
-## 5. Algorithm Selection & Design (Max 2 Algorithms)
+## 5. Algorithm Selection & Design
 
 ### 5.1 Algorithm 1: `ParcelMergeSort` (Divide-and-Conquer Sorting)
 - **Design:** Stateless recursive MergeSort splitting at `mid = left + (right - left) / 2` over a single pre-allocated `Parcel[n]` auxiliary buffer. Merges halves with `<=` comparisons.
@@ -117,23 +107,23 @@ All internal activity logs and snapshots inside `LogiTrackEngine` use raw expand
 
 ---
 
-## 6b. Algorithm Count & Justification
+## 6b. Why Two Algorithms (and Where the BST Operations Fit)
 
-The project uses **two algorithms**: **Stable Merge Sort** (`ParcelMergeSort`) and **Binary Search** (`ParcelBinarySearch`). Insert, search, delete and in-order traversal are *operations* of the **Binary Search Tree** data structure — analogous to how enqueue/dequeue are operations of the heap, not separate algorithms. This aligns with the brief's "Required Tree Operations / Functions" categorisation in Projects 5 and 9.
+The project uses **two algorithms**: **Stable Merge Sort** (`ParcelMergeSort`) and **Binary Search** (`ParcelBinarySearch`). Insert, search, delete and in-order traversal are *operations* of the **Binary Search Tree** data structure — analogous to how enqueue/dequeue are operations of the heap, not separate algorithms.
 
-**Why both the BST and Binary Search?** The BST holds the *live registry*: it changes constantly, so it needs O(log n) insert and delete. Binary Search works on a *sorted manifest snapshot* used for reporting: read-heavy, so a flat array is ideal. The manifest is built once from the BST's in-order traversal in O(n) and **cached** until the registry changes — so each lookup in between costs O(log n). The GUI shows both side-by-side so examiners can compare step counts.
+**Why both the BST and Binary Search?** The BST holds the *live registry*: it changes constantly, so it needs O(log n) insert and delete. Binary Search works on a *sorted manifest snapshot* used for reporting: read-heavy, so a flat array is ideal. The manifest is built once from the BST's in-order traversal in O(n) and **cached** until the registry changes — so each lookup in between costs O(log n). The GUI shows both side-by-side so their step counts can be compared.
 
 ---
 
-## 7. Testing & Validation Summary
+## 7. Testing Summary
 
-All **19** automated test groups in `com.logitrack.engine.DiagnosticsService` passed (`19 passed, 0 failed`) covering normal flows, empty structures, invalid inputs, duplicate tracking IDs, and boundary edge cases. Tests 18 and 19 specifically verify the sorted-manifest cache (§4.1) and worst-case BST skew. See [TEST_CASES_AND_BENCHMARKS.md](TEST_CASES_AND_BENCHMARKS.md) for the complete test matrix and console transcript.
+All **19** automated test groups in `com.logitrack.engine.DiagnosticsService` passed (`19 passed, 0 failed`) covering normal flows, empty structures, invalid inputs, duplicate tracking IDs, and boundary edge cases. Tests 18 and 19 specifically verify the sorted-manifest cache (§6b) and worst-case BST skew. See [TEST_CASES_AND_BENCHMARKS.md](TEST_CASES_AND_BENCHMARKS.md) for the complete test matrix and console transcript.
 
 ---
 
 ## 8. Empirical Benchmark Results (`System.nanoTime()`)
 
-Executed via `com.logitrack.test.BenchmarkRunner` on Eclipse Temurin JDK 21.0.13 after JVM warm-up (median of 15 trials for MergeSort; 10,000 queries including 20% misses for Binary Search and BST Search). **Re-run `java LogiTrack.java benchmark` three times on your machine and record the median; timings vary a few percent between runs due to JIT compilation and garbage collection.** The Binary Search step counts below are deterministic and machine-independent:
+Executed via `com.logitrack.test.BenchmarkRunner` on Eclipse Temurin JDK 21.0.13 after JVM warm-up (median of 15 trials for MergeSort; 10,000 queries with 20% deliberate misses for Binary Search, and 10,000 random hit queries for BST Search). Timings vary a few percent between runs and machines due to JIT compilation and garbage collection; re-run `java LogiTrack.java benchmark` to reproduce. The Binary Search step counts below are deterministic and machine-independent:
 
 | Dataset Size ($N$) | MergeSort Avg (ms) | BinarySearch Avg (ns) | BinarySearch Avg Steps | PQ Enqueue+Dequeue All (ms) | BST Search Avg (ns) |
 |---:|---:|---:|---:|---:|---:|
@@ -148,9 +138,9 @@ Executed via `com.logitrack.test.BenchmarkRunner` on Eclipse Temurin JDK 21.0.13
 
 ---
 
-## 9. Visual Demo & GUI Screenshots
+## 9. GUI Screenshots
 
-- **CLI Verification:** Captured in [TEST_CASES_AND_BENCHMARKS.md](TEST_CASES_AND_BENCHMARKS.md).
+- **CLI output:** Captured in [TEST_CASES_AND_BENCHMARKS.md](TEST_CASES_AND_BENCHMARKS.md).
 - **Swing GUI Screenshots (`com.logitrack.ui`):**
   - Tab 1 (Live Hub Operations — Priority Queue, BST Visualizer & Circular Loading Bays): [tab1_live_hub.png](screenshots/tab1_live_hub.png)
   - Tab 2 (Manifest & Sort — MergeSort & Binary Search Highlight): [tab2_manifest_sort.png](screenshots/tab2_manifest_sort.png)

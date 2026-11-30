@@ -1,12 +1,12 @@
 # LogiTrack Test Cases, Observed Results & Empirical Benchmarks
 
-All tests and benchmarks below were executed against the compiled Java codebase in `F:\code\Logitrack` on **Eclipse Temurin JDK 21.0.13**.
+All tests and benchmarks below were executed against the compiled Java codebase on **Eclipse Temurin JDK 21.0.13**.
 
 ---
 
-## 1. Rubric Test Coverage Matrix (`LogiTrackTestSuite.java`)
+## 1. Test Coverage Matrix (`LogiTrackTestSuite.java`)
 
-| # | Test Case Name | Rubric Category | Scenario & Verification | Result |
+| # | Test Case Name | Category | Scenario & Verification | Result |
 |---:|---|---|---|---|
 | 1 | Priority Overtaking & FIFO Tie-Breaking | Normal Data | Inserts mixed `STANDARD`, `EXPRESS`, `CRITICAL` parcels; verifies dequeue order strictly honors urgency rank then `arrivalSequence`. | **PASS** |
 | 2 | Dynamic Capacity Resizing ($2\times$) | Boundary / Normal | Initializes heap with capacity 4 and inserts 40 parcels; verifies manual array expansion and complete ordered extraction. | **PASS** |
@@ -28,9 +28,9 @@ All tests and benchmarks below were executed against the compiled Java codebase 
 | 18 | Cached Sorted Manifest Stays Correct | Boundary / Cache | Inserts parcels, performs lookup (builds cache), inserts another parcel (invalidates cache), deletes a parcel (re-invalidates), verifies Binary Search index is correct after each mutation; confirms sorting a returned copy cannot corrupt the cache. | **PASS** |
 | 19 | BST Sorted Insertion Degenerates to O(n) | Boundary / Worst-Case | Inserts 500 parcels with ascending IDs; asserts height equals 499 (straight line), last key requires 500 comparisons, and `inOrderTraversal` still returns all 500 nodes correctly. | **PASS** |
 
-**Rubric Coverage Summary:**
+**Coverage Summary:**
 
-| Rubric Category | Tests |
+| Category | Tests |
 |---|---|
 | Normal Data | 1, 3, 5, 7, 8, 10, 12 |
 | Empty Structure | 4, 6, 9 |

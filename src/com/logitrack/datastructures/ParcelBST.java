@@ -124,7 +124,7 @@ public class ParcelBST {
 
     /**
      * Same as {@link #search(int)} but also counts how many nodes were compared,
-     * so the GUI and report can show the real step count.
+     * so the GUI and benchmarks can show the real step count.
      */
     public BSTSearchResult searchWithMetrics(int trackingId) {
         int comparisons = 0;

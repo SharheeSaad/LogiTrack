@@ -24,7 +24,7 @@ public class MainDashboard extends JFrame {
     private final ManifestSortPanel manifestSortPanel;
     private final DiagnosticsPanel diagnosticsPanel;
 
-    private boolean dsaMode = true;   // examiners should see Min-Heap / BST / O(n) terms from the start
+    private boolean dsaMode = true;   // start with the technical terms (Min-Heap / BST / O(n)) visible
     private boolean darkMode = false;
 
     public MainDashboard() {

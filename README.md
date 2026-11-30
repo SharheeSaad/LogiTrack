@@ -1,16 +1,16 @@
 # LogiTrack: Smart Parcel Hub & Dynamic Dispatch Engine
 
-A pure, dependency-free **Java (JDK 21)** desktop simulation of an automated courier sorting and dispatch hub built for **BIC2214: Data Structures & Algorithms** (UCSI University Bangladesh Campus, Sept 2026).
+A pure, dependency-free **Java (JDK 21)** desktop simulation of an automated courier sorting and dispatch hub, built around hand-written data structures and algorithms.
 
-> **Status:** Complete Java 21 application including custom data structures, core algorithms, central hub controller, 3-tab Swing Desktop GUI (`com.logitrack.ui`), automated test suite, empirical benchmarks ($10^2$ to $10^5$), and BIC2214 academic documentation.
+> **Status:** Complete Java 21 application including custom data structures, core algorithms, central hub controller, 3-tab Swing Desktop GUI (`com.logitrack.ui`), automated test suite, empirical benchmarks ($10^2$ to $10^5$), and technical documentation.
 
 ---
 
-## Key Design Constraints & Compliance
+## Design Constraints
 
 - **Zero External Dependencies:** Pure Java (`javac` / `java` on JDK 21) with no Maven/Gradle or third-party JARs.
-- **No Built-In Collection Shortcuts:** Zero imports of `ArrayList`, `PriorityQueue`, `LinkedList`, `TreeMap`, `HashMap`, or `Arrays.sort` anywhere in the core (`model`, `datastructures`, `algorithms`, `engine`). Every structure and buffer uses raw Java arrays and custom node pointers.
-- **Strict Resource Caps:**
+- **No Built-In Collection Shortcuts:** None of `ArrayList`, `PriorityQueue`, `LinkedList`, `TreeMap`, or `HashMap` is used anywhere, and the data structures and algorithms never call `Arrays.sort` or any other library sort. Every structure and buffer uses raw Java arrays and custom node pointers. The only `java.util` usage in the core is supporting code: `Random` (benchmark data), `Arrays.sort` (median of timing trials in the benchmark harness only), and `java.util.zip` (optional `.xlsx` import).
+- **Data Structures & Algorithms:**
   - **3 Data Structures:**
     1. `ParcelPriorityQueue` — Array-backed Min-Heap (`CRITICAL` < `EXPRESS` < `STANDARD` with FIFO `arrivalSequence` tie-breaking, dynamic $2\times$ resizing, and heap repair on cancellation).
     2. `BayCircularQueue` — Fixed 4-bay Circular Array using modulo wrapping `(index + 1) % capacity` in $O(1)$ time.
@@ -24,7 +24,7 @@ A pure, dependency-free **Java (JDK 21)** desktop simulation of an automated cou
 ## Repository Layout
 
 ```text
-Logitrack/
+LogiTrack/
 ├── src/com/logitrack/
 │   ├── Main.java                             # Swing GUI launcher (default) or 4-stage CLI runner (--cli)
 │   ├── ui/
@@ -65,12 +65,13 @@ Logitrack/
 ├── test/com/logitrack/test/
 │   ├── LogiTrackTestSuite.java               # 19 automated test groups (normal, empty, invalid, dup, boundary)
 │   └── BenchmarkRunner.java                  # Empirical System.nanoTime() scaling suite (N = 10^2 .. 10^5)
+├── sample_parcels.xlsx                       # Sample data for the optional Excel import
 ├── LogiTrack.java                            # Cross-platform interactive CLI launcher (Windows / Linux / macOS)
 └── docs/
-    ├── PROJECT_REPORT.md                     # Full BIC2214 technical report draft
+    ├── DESIGN.md                             # Architecture, DS/algorithm design, complexity analysis, limitations
     ├── ALGORITHMS_PSEUDOCODE.md              # Step-by-step pseudocode for all DS & algorithms
-    ├── TEST_CASES_AND_BENCHMARKS.md          # Complete test matrix & observed benchmark tables
-    └── PRESENTATION_VIVA_GUIDE.md            # Team module split, demo script & viva Q&A
+    ├── TEST_CASES_AND_BENCHMARKS.md          # Test matrix, console output & observed benchmark tables
+    └── screenshots/                          # GUI screenshots
 ```
 
 ---
@@ -113,3 +114,17 @@ java -cp out com.logitrack.Main
 - **Empirical Scaling (`BenchmarkRunner`):**
   - `ParcelMergeSort`: `0.0125 ms` ($N=100$) → `0.6865 ms` ($N=1{,}000$) → `1.3125 ms` ($N=10{,}000$) → `17.9795 ms` ($N=100{,}000$).
   - `ParcelBinarySearch`: `6.03` avg steps ($N=100$) → `9.21` ($N=1{,}000$) → `12.69` ($N=10{,}000$) → `15.95` ($N=100{,}000$), confirming logarithmic $O(\log n)$ growth.
+
+---
+
+## Screenshots
+
+| Dispatch Hub | Manifest & Sort | Diagnostics & Benchmarks |
+|---|---|---|
+| ![Dispatch Hub](docs/screenshots/tab1_live_hub.png) | ![Manifest & Sort](docs/screenshots/tab2_manifest_sort.png) | ![Diagnostics & Benchmarks](docs/screenshots/tab3_diagnostics.png) |
+
+## Documentation
+
+- [`docs/DESIGN.md`](docs/DESIGN.md) — architecture, data structure and algorithm design, complexity analysis, limitations
+- [`docs/ALGORITHMS_PSEUDOCODE.md`](docs/ALGORITHMS_PSEUDOCODE.md) — pseudocode matching the Java implementations
+- [`docs/TEST_CASES_AND_BENCHMARKS.md`](docs/TEST_CASES_AND_BENCHMARKS.md) — test matrix and benchmark results
