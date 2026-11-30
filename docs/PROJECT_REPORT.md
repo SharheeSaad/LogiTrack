@@ -6,8 +6,16 @@
 **Institution:** UCSI University Bangladesh Campus (FCSDI)  
 **Semester:** September 2026  
 **Lecturer:** Dr. Syed Akhter Hossain  
-**Implementation Language:** Java (JDK 21, Pure Custom Implementations, Zero External Dependencies)  
-**Team Members:** *[Fill in Member Names & Student IDs before submission]*
+**Implementation Language:** Java (JDK 21, Pure Custom Implementations, Zero External Dependencies)
+
+### Team & Module Ownership
+
+| Member | Student ID | Modules | Report Section | Slides |
+|---|---|---|---|---|
+| `<Name 1>` | `<ID 1>` | Heap (`ParcelPriorityQueue`) + `model/*` | §4.1 | 2, 5 |
+| `<Name 2>` | `<ID 2>` | Circular Queue (`BayCircularQueue`) + `DeliveryBay` | §4.2 | 5 |
+| `<Name 3>` | `<ID 3>` | BST (`ParcelBST`) + Binary Search (`ParcelBinarySearch`) | §4.3, §5.2 | 5, 6 |
+| `<Name 4>` | `<ID 4>` | MergeSort (`ParcelMergeSort`) + `LogiTrackEngine` + `DiagnosticsService` | §5.1, §7 | 6, 8 |
 
 ---
 
@@ -102,18 +110,30 @@ All internal activity logs and snapshots inside `LogiTrackEngine` use raw expand
 | `inOrderTraversal()` | `ParcelBST` | $O(n)$ | $O(n)$ | $O(n)$ | $O(n)$ | Visits every node exactly once (`left -> root -> right`) into `new Parcel[nodeCount]`. |
 | `sort(Parcel[], criteria)` | `ParcelMergeSort` | $O(n \log n)$ | $O(n \log n)$ | $O(n \log n)$ | $O(n)$ | Recursively halves array $\log_2 n$ levels deep and performs $O(n)$ linear merge per level. |
 | `search(Parcel[], id)` | `ParcelBinarySearch` | $O(1)$ | $O(\log n)$ | $O(\log n)$ | $O(1)$ | Iterative interval halving halves search range each step; zero recursion stack overhead. |
+| Build sorted manifest | `ParcelBST.inOrderTraversal` | $O(n)$ | $O(n)$ | $O(n)$ | $O(n)$ | Visits each node once; runs **only after a change** (insert / delete / reset) due to caching. |
+| `lookupParcel(id)` — cache hot | `ParcelBinarySearch` on cached array | $O(1)$ | $O(\log n)$ | $O(\log n)$ | $O(1)$ | Interval halving on the already-built, ID-sorted array. No rebuild cost. |
+| `lookupParcel(id)` — after change | Rebuild + Binary Search | $O(n)$ | $O(n)$ | $O(n)$ | $O(n)$ | One-off $O(n)$ rebuild of sorted array from BST, then $O(\log n)$ lookup. Paid once per change. |
+| Skewed `insert` / `search` | `ParcelBST` (ascending keys) | $O(n)$ | $O(n)$ | $O(n)$ | $O(n)$ stack | Ascending inserts produce height $n-1$ (a straight line); test 19 demonstrates with 500 nodes. |
+
+---
+
+## 6b. Algorithm Count & Justification
+
+The project uses **two algorithms**: **Stable Merge Sort** (`ParcelMergeSort`) and **Binary Search** (`ParcelBinarySearch`). Insert, search, delete and in-order traversal are *operations* of the **Binary Search Tree** data structure — analogous to how enqueue/dequeue are operations of the heap, not separate algorithms. This aligns with the brief's "Required Tree Operations / Functions" categorisation in Projects 5 and 9.
+
+**Why both the BST and Binary Search?** The BST holds the *live registry*: it changes constantly, so it needs O(log n) insert and delete. Binary Search works on a *sorted manifest snapshot* used for reporting: read-heavy, so a flat array is ideal. The manifest is built once from the BST's in-order traversal in O(n) and **cached** until the registry changes — so each lookup in between costs O(log n). The GUI shows both side-by-side so examiners can compare step counts.
 
 ---
 
 ## 7. Testing & Validation Summary
 
-All 15 automated test groups in `com.logitrack.test.LogiTrackTestSuite` passed (`15 passed, 0 failed`) after the final code edit, covering normal flows, empty structures, invalid inputs, duplicate tracking IDs, and boundary edge cases. See [TEST_CASES_AND_BENCHMARKS.md](TEST_CASES_AND_BENCHMARKS.md) for the complete test matrix and full console transcript.
+All **19** automated test groups in `com.logitrack.engine.DiagnosticsService` passed (`19 passed, 0 failed`) covering normal flows, empty structures, invalid inputs, duplicate tracking IDs, and boundary edge cases. Tests 18 and 19 specifically verify the sorted-manifest cache (§4.1) and worst-case BST skew. See [TEST_CASES_AND_BENCHMARKS.md](TEST_CASES_AND_BENCHMARKS.md) for the complete test matrix and console transcript.
 
 ---
 
 ## 8. Empirical Benchmark Results (`System.nanoTime()`)
 
-Executed via `com.logitrack.test.BenchmarkRunner` on Eclipse Temurin JDK 21.0.13 after JVM warm-up (5 trials for MergeSort; 10,000 queries including 20% misses for Binary Search and BST Search):
+Executed via `com.logitrack.test.BenchmarkRunner` on Eclipse Temurin JDK 21.0.13 after JVM warm-up (median of 15 trials for MergeSort; 10,000 queries including 20% misses for Binary Search and BST Search). **Re-run `java LogiTrack.java benchmark` three times on your machine and record the median; timings vary a few percent between runs due to JIT compilation and garbage collection.** The Binary Search step counts below are deterministic and machine-independent:
 
 | Dataset Size ($N$) | MergeSort Avg (ms) | BinarySearch Avg (ns) | BinarySearch Avg Steps | PQ Enqueue+Dequeue All (ms) | BST Search Avg (ns) |
 |---:|---:|---:|---:|---:|---:|
@@ -134,4 +154,13 @@ Executed via `com.logitrack.test.BenchmarkRunner` on Eclipse Temurin JDK 21.0.13
 - **Swing GUI Screenshots (`com.logitrack.ui`):**
   - Tab 1 (Live Hub Operations — Priority Queue, BST Visualizer & Circular Loading Bays): [tab1_live_hub.png](screenshots/tab1_live_hub.png)
   - Tab 2 (Manifest & Sort — MergeSort & Binary Search Highlight): [tab2_manifest_sort.png](screenshots/tab2_manifest_sort.png)
-  - Tab 3 (Diagnostics & Benchmarks — Complexity Scaling Chart & 15/15 Verification Cases): [tab3_diagnostics.png](screenshots/tab3_diagnostics.png)
+  - Tab 3 (Diagnostics & Benchmarks — Complexity Scaling Chart & 19/19 Verification Cases): [tab3_diagnostics.png](screenshots/tab3_diagnostics.png)
+
+
+---
+
+## 10. Limitations & Future Work
+
+- **Unbalanced BST:** The `ParcelBST` is not self-balancing. Inserting tracking IDs in strictly ascending order degenerates it to a linked list of height $n-1$, making `search` and `delete` $O(n)$. **Test 19** demonstrates this: 500 ascending inserts → height 499, last key needs 500 comparisons. A self-balancing tree (AVL or red-black) is the natural next step.
+- **Single-threaded engine:** `Parcel.arrivalSequence` is a static counter, so the engine is single-threaded by design. Concurrent intake would require an `AtomicInteger` or external synchronization.
+- **In-memory only:** All data structures live in JVM heap memory. A production system would persist the registry to a database with transactional BST updates.

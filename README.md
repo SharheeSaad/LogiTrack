@@ -37,7 +37,9 @@ Logitrack/
 │   │   ├── ManifestSortPanel.java            # Tab 2: BST Sync + MergeSort controls + Binary Search row highlight
 │   │   ├── BenchmarkChartPanel.java          # Graphics2D empirical O(n log n) vs O(log n) curve chart
 │   │   ├── DiagnosticsPanel.java             # Tab 3: Live benchmark runner + verification PASS/FAIL list
-│   │   └── MainDashboard.java                # Top-level Swing JFrame integrating all 3 tabs
+│   │   ├── MainDashboard.java                # Top-level Swing JFrame integrating all 3 tabs
+│   │   ├── HowItWorksDialog.java             # Plain-English explainer dialog
+│   │   └── ImportExcelDialog.java            # Optional .xlsx/.csv import dialog
 │   ├── model/
 │   │   ├── ParcelStatus.java                 # IN_QUEUE, LOADED_IN_BAY, DISPATCHED
 │   │   ├── PriorityLevel.java                # CRITICAL(1), EXPRESS(2), STANDARD(3)
@@ -57,16 +59,13 @@ Logitrack/
 │       ├── OperationResult.java              # Intake/removal response
 │       ├── DispatchResult.java               # Dispatch & bay rotation response
 │       ├── LookupResult.java                 # Side-by-side BST vs Binary Search metrics
-│       └── ManifestResult.java               # Sorted manifest + elapsed nanoseconds
+│       ├── ManifestResult.java               # Sorted manifest + elapsed nanoseconds
+│       ├── DiagnosticsService.java           # 19 verification tests + benchmark harness (Tab 3 and test/ both use it)
+│       └── ExcelParcelImporter.java          # Optional .xlsx/.csv bulk import (convenience only, not part of the DSA)
 ├── test/com/logitrack/test/
-│   ├── LogiTrackTestSuite.java               # 15 automated test groups (normal, empty, invalid, dup, boundary)
+│   ├── LogiTrackTestSuite.java               # 19 automated test groups (normal, empty, invalid, dup, boundary)
 │   └── BenchmarkRunner.java                  # Empirical System.nanoTime() scaling suite (N = 10^2 .. 10^5)
-├── scripts/
-│   ├── common.ps1                            # Shared JDK 21 resolver
-│   ├── build.ps1                             # Clean compile to out/
-│   ├── test.ps1                              # Run LogiTrackTestSuite
-│   ├── benchmark.ps1                         # Run BenchmarkRunner
-│   └── run-cli.ps1                           # Run Main CLI demo
+├── LogiTrack.java                            # Cross-platform interactive CLI launcher (Windows / Linux / macOS)
 └── docs/
     ├── PROJECT_REPORT.md                     # Full BIC2214 technical report draft
     ├── ALGORITHMS_PSEUDOCODE.md              # Step-by-step pseudocode for all DS & algorithms
@@ -76,28 +75,27 @@ Logitrack/
 
 ---
 
-## Build, Test & Run (Windows PowerShell)
+## Build, Test & Run (Cross-Platform — Windows, Linux, macOS)
 
-All scripts automatically detect `javac`/`java` on `PATH` or under `C:\Program Files\Eclipse Adoptium\jdk-21*`:
+Requires **JDK 21** (e.g. `sudo apt install openjdk-21-jdk` on Ubuntu/Debian, or Eclipse Temurin JDK 21 on Windows/macOS).
 
-```powershell
-# Launch the Swing Desktop GUI
-powershell -ExecutionPolicy Bypass -File .\scripts\run-gui.ps1
+Run the interactive cross-platform launcher from the repository root:
 
-# Compile all source and test files into out/
-powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
-
-# Run all 15 automated test groups
-powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1
-
-# Run empirical Big-O benchmarks (N = 100 to 100,000)
-powershell -ExecutionPolicy Bypass -File .\scripts\benchmark.ps1
-
-# Run the end-to-end 4-stage console demonstration
-powershell -ExecutionPolicy Bypass -File .\scripts\run-cli.ps1
+```bash
+java LogiTrack.java
 ```
 
-Or compile and run manually from the repository root with JDK 21 on `PATH`:
+This opens a selectable menu for **Build**, **Run Swing GUI**, **Run CLI Demo**, **Run Verification Tests (19)**, **Run Benchmarks**, and **Clean**. You can also pass an action directly:
+
+```bash
+java LogiTrack.java gui        # Compile and launch Swing Desktop GUI
+java LogiTrack.java test       # Compile and run all 19 automated test groups
+java LogiTrack.java benchmark  # Compile and run empirical Big-O benchmarks (N = 100..100,000)
+java LogiTrack.java cli        # Compile and run the 4-stage console demonstration
+java LogiTrack.java build      # Compile all source and test files into out/
+```
+
+Or compile and run manually from the repository root with JDK 21 on `PATH` (PowerShell example):
 
 ```powershell
 mkdir out -Force
@@ -111,7 +109,7 @@ java -cp out com.logitrack.Main
 
 ## Verified Summary
 
-- **Automated Tests:** `15 passed, 0 failed` across Normal Data, Empty Structures, Invalid Inputs, Duplicate Keys, Boundary Cases, Bay Rotations, Heap Cancellations, and 0/1/2-Child BST Deletions.
+- **Automated Tests:** `19 passed, 0 failed` across Normal Data, Empty Structures, Invalid Inputs, Duplicate Keys, Boundary Cases, Bay Rotations, Heap Cancellations, and 0/1/2-Child BST Deletions.
 - **Empirical Scaling (`BenchmarkRunner`):**
   - `ParcelMergeSort`: `0.0125 ms` ($N=100$) → `0.6865 ms` ($N=1{,}000$) → `1.3125 ms` ($N=10{,}000$) → `17.9795 ms` ($N=100{,}000$).
   - `ParcelBinarySearch`: `6.03` avg steps ($N=100$) → `9.21` ($N=1{,}000$) → `12.69` ($N=10{,}000$) → `15.95` ($N=100{,}000$), confirming logarithmic $O(\log n)$ growth.

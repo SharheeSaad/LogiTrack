@@ -25,7 +25,7 @@ public final class DiagnosticsService {
 
     public static final int[] DEFAULT_BENCHMARK_SIZES = {100, 1_000, 10_000, 100_000};
     public static final int[] QUICK_BENCHMARK_SIZES = {100, 500, 2_000, 10_000};
-    private static final int MERGE_SORT_TRIALS = 5;
+    private static final int TIMING_TRIALS = 15;   // median of 15 runs: one GC pause cannot skew the result
     private static final int SEARCH_QUERIES_PER_SIZE = 10_000;
 
     private DiagnosticsService() {
@@ -128,7 +128,7 @@ public final class DiagnosticsService {
     }
 
     /**
-     * Runs all 15 verification tests covering Normal, Empty, Invalid, Duplicate, and Boundary cases.
+     * Runs all verification tests covering Normal, Empty, Invalid, Duplicate, and Boundary cases.
      * Synchronized to avoid static sequence counter contention if triggered concurrently.
      */
     public static synchronized TestCaseResult[] runAllVerificationTests() {
@@ -217,7 +217,17 @@ public final class DiagnosticsService {
                         "Excel (.xlsx / .csv) Import",
                         "Excel sheets load packages accurately into the hub",
                         "Parses .xlsx workbooks and CSV rows while catching invalid entries",
-                        DiagnosticsService::testExcelWorkbookAndCsvImport)
+                        DiagnosticsService::testExcelWorkbookAndCsvImport),
+                new NamedTest("18. Engine: Cached Sorted Manifest Stays Correct After Insert, Delete & Reset",
+                        "Manifest Cache Consistency",
+                        "Binary Search always sees the latest parcels",
+                        "The sorted manifest is rebuilt after every add, cancel, or reset",
+                        DiagnosticsService::testEngineManifestCacheStaysCorrect),
+                new NamedTest("19. BST: Sorted Insertion Degenerates To O(n) (Worst Case)",
+                        "BST Worst Case",
+                        "IDs added in order make the tree a straight line",
+                        "Shows why search is O(h): height n-1 means n comparisons",
+                        DiagnosticsService::testBstSkewedWorstCase)
         };
 
         TestCaseResult[] results = new TestCaseResult[tests.length];
@@ -262,26 +272,33 @@ public final class DiagnosticsService {
         return samples;
     }
 
+    /** Runs the real workloads on a mid-size dataset first, so the JIT compiler is warm before timing starts. */
     private static void runWarmup() {
-        Parcel[] warmup = generateSyntheticDataset(2_000, 99L);
-        for (int i = 0; i < 5; i++) {
+        Parcel[] warmup = generateSyntheticDataset(20_000, 99L);
+        for (int round = 0; round < 20; round++) {
             Parcel[] copy = copyArray(warmup);
             ParcelMergeSort.sort(copy, SortCriteria.WEIGHT_ASC);
             ParcelMergeSort.sort(copy, SortCriteria.TRACKING_ID);
-            ParcelBinarySearch.search(copy, copy[i * 100].getTrackingId());
+            ParcelBinarySearch.search(copy, copy[round * 100].getTrackingId());
+            ParcelPriorityQueue pq = new ParcelPriorityQueue(16);
+            for (int i = 0; i < copy.length; i++) {
+                pq.enqueue(copy[i]);
+            }
+            while (!pq.isEmpty()) {
+                pq.dequeue();
+            }
         }
     }
 
     private static double benchmarkMergeSort(Parcel[] baseDataset) {
-        long totalNanos = 0L;
-        for (int t = 0; t < MERGE_SORT_TRIALS; t++) {
+        double[] trialMs = new double[TIMING_TRIALS];
+        for (int t = 0; t < TIMING_TRIALS; t++) {
             Parcel[] copy = copyArray(baseDataset);
             long start = System.nanoTime();
             ParcelMergeSort.sort(copy, SortCriteria.WEIGHT_ASC);
-            long end = System.nanoTime();
-            totalNanos += (end - start);
+            trialMs[t] = (System.nanoTime() - start) / 1_000_000.0;
         }
-        return (totalNanos / (double) MERGE_SORT_TRIALS) / 1_000_000.0;
+        return median(trialMs);
     }
 
     private static SearchBench benchmarkBinarySearch(Parcel[] baseDataset) {
@@ -313,16 +330,26 @@ public final class DiagnosticsService {
     }
 
     private static double benchmarkPriorityQueue(Parcel[] baseDataset) {
-        ParcelPriorityQueue pq = new ParcelPriorityQueue(16);
-        long start = System.nanoTime();
-        for (int i = 0; i < baseDataset.length; i++) {
-            pq.enqueue(baseDataset[i]);
+        double[] trialMs = new double[TIMING_TRIALS];
+        for (int t = 0; t < TIMING_TRIALS; t++) {
+            ParcelPriorityQueue pq = new ParcelPriorityQueue(16);
+            long start = System.nanoTime();
+            for (int i = 0; i < baseDataset.length; i++) {
+                pq.enqueue(baseDataset[i]);
+            }
+            while (!pq.isEmpty()) {
+                pq.dequeue();
+            }
+            trialMs[t] = (System.nanoTime() - start) / 1_000_000.0;
         }
-        while (!pq.isEmpty()) {
-            pq.dequeue();
-        }
-        long end = System.nanoTime();
-        return (end - start) / 1_000_000.0;
+        return median(trialMs);
+    }
+
+    /** Middle value of the trials. Benchmark harness only, so java.util.Arrays is fine here. */
+    private static double median(double[] values) {
+        double[] sorted = values.clone();
+        java.util.Arrays.sort(sorted);
+        return sorted[sorted.length / 2];
     }
 
     private static double benchmarkBstSearch(Parcel[] baseDataset) {
@@ -786,6 +813,42 @@ public final class DiagnosticsService {
         } catch (Exception ex) {
             throw new AssertionError("Excel/CSV import test failed: " + ex.getMessage(), ex);
         }
+    }
+
+    private static void testEngineManifestCacheStaysCorrect() {
+        LogiTrackEngine engine = new LogiTrackEngine();
+        engine.intakeParcel(new Parcel(2000, "Alpha", "Zone-A", 2.0, PriorityLevel.STANDARD));
+        engine.intakeParcel(new Parcel(1000, "Bravo", "Zone-B", 3.0, PriorityLevel.STANDARD));
+        assertTrue(engine.lookupParcel(1000).isFound(), "First lookup builds the manifest cache");
+
+        engine.intakeParcel(new Parcel(1500, "Charlie", "Zone-C", 1.0, PriorityLevel.EXPRESS));
+        assertEquals(1, engine.lookupParcel(1500).getBinarySearchIndex(),
+                "Insert must invalidate the cache: 1500 sits at index 1 of [1000, 1500, 2000]");
+
+        engine.removeParcel(1000);
+        LookupResult removed = engine.lookupParcel(1000);
+        assertTrue(!removed.isFound(), "Removed parcel is gone from the BST");
+        assertEquals(-1, removed.getBinarySearchIndex(), "Delete must invalidate the cache for Binary Search too");
+        assertEquals(1, engine.lookupParcel(2000).getBinarySearchIndex(), "2000 shifts to index 1 of [1500, 2000]");
+
+        Parcel[] copy = engine.getInOrderManifest();
+        ParcelMergeSort.sort(copy, SortCriteria.WEIGHT_DESC);
+        assertEquals(1, engine.lookupParcel(2000).getBinarySearchIndex(),
+                "Sorting a returned copy must never corrupt the cached manifest");
+
+        engine.resetAllData();
+        assertEquals(-1, engine.lookupParcel(1500).getBinarySearchIndex(), "Reset must clear the cache");
+    }
+
+    private static void testBstSkewedWorstCase() {
+        ParcelBST bst = new ParcelBST();
+        int n = 500;
+        for (int i = 0; i < n; i++) {
+            bst.insert(new Parcel(1001 + i, "P" + i, "Zone-A", 1.0, PriorityLevel.STANDARD));
+        }
+        assertEquals(n - 1, bst.getHeight(), "Ascending inserts build a straight line of height n-1");
+        assertEquals(n, bst.searchWithMetrics(1001 + n - 1).getComparisons(), "Last key needs n comparisons");
+        assertEquals(n, bst.inOrderTraversal().length, "In-order traversal still returns every node");
     }
 
     private static void assertTrue(boolean condition, String message) {

@@ -149,35 +149,66 @@ END FUNCTION
 ## 3. `ParcelBST` (Custom Node-Pointer Binary Search Tree)
 
 ### 3.1 `insert(parcel)` — $O(h)$, average $O(\log n)$
+
+> Iterative (not recursive) so it uses O(1) stack space and cannot hit `StackOverflowError` on skewed trees.
+
 ```text
-FUNCTION InsertNode(node, parcel, insertedFlag):
-    IF node == NULL THEN
-        insertedFlag <- TRUE
-        RETURN NEW BSTNode(parcel)
+PROCEDURE Insert(parcel):
+    IF parcel == NULL THEN THROW IllegalArgumentException
+    newNode <- NEW BSTNode(parcel)
+    IF root == NULL THEN
+        root <- newNode
+        nodeCount <- nodeCount + 1
+        RETURN TRUE
     END IF
-    IF parcel.trackingId < node.data.trackingId THEN
-        node.left <- InsertNode(node.left, parcel, insertedFlag)
-    ELSE IF parcel.trackingId > node.data.trackingId THEN
-        node.right <- InsertNode(node.right, parcel, insertedFlag)
-    ELSE
-        insertedFlag <- FALSE    // Reject duplicate trackingId
-    END IF
-    RETURN node
-END FUNCTION
+
+    id <- parcel.trackingId
+    current <- root
+    LOOP FOREVER
+        currentId <- current.data.trackingId
+        IF id == currentId THEN
+            RETURN FALSE          // Reject duplicate trackingId; tree unchanged
+        END IF
+        IF id < currentId THEN
+            IF current.left == NULL THEN
+                current.left <- newNode
+                BREAK
+            END IF
+            current <- current.left
+        ELSE
+            IF current.right == NULL THEN
+                current.right <- newNode
+                BREAK
+            END IF
+            current <- current.right
+        END IF
+    END LOOP
+    nodeCount <- nodeCount + 1
+    RETURN TRUE
+END PROCEDURE
 ```
 
-### 3.2 `search(trackingId)` — $O(h)$, average $O(\log n)$
+### 3.2 `searchWithMetrics(trackingId)` — $O(h)$, average $O(\log n)$
+
+> Iterative loop uses O(1) stack space. Counts comparisons for the GUI's step-count display.
+
 ```text
-FUNCTION SearchNode(node, trackingId, comparisons):
-    IF node == NULL THEN RETURN NULL
-    comparisons <- comparisons + 1
-    IF trackingId == node.data.trackingId THEN
-        RETURN node.data
-    ELSE IF trackingId < node.data.trackingId THEN
-        RETURN SearchNode(node.left, trackingId, comparisons)
-    ELSE
-        RETURN SearchNode(node.right, trackingId, comparisons)
-    END IF
+FUNCTION SearchWithMetrics(trackingId):
+    comparisons <- 0
+    current <- root
+    WHILE current != NULL DO
+        comparisons <- comparisons + 1
+        currentId <- current.data.trackingId
+        IF trackingId == currentId THEN
+            RETURN BSTSearchResult(current.data, comparisons)
+        END IF
+        IF trackingId < currentId THEN
+            current <- current.left
+        ELSE
+            current <- current.right
+        END IF
+    END WHILE
+    RETURN BSTSearchResult(NULL, comparisons)   // Not found
 END FUNCTION
 ```
 
@@ -225,6 +256,28 @@ PROCEDURE InOrder(node, resultArray, idx):
     idx <- idx + 1
     InOrder(node.right, resultArray, idx)
 END PROCEDURE
+```
+
+### 3.5 `lookupParcel(id)` with Sorted-Manifest Cache — amortized $O(\log n)$ per lookup
+
+```text
+// Invariant: sortedManifestCache is NULL whenever BST has changed since last build.
+// It is set to NULL in intakeParcel(), removeParcel(), and resetAllData().
+
+FUNCTION LookupParcel(id):
+    bstResult <- SearchWithMetrics(id)              // O(h) ≈ O(log n) average
+
+    IF sortedManifestCache == NULL THEN
+        sortedManifestCache <- BST.inOrderTraversal()   // O(n) — paid once per change
+    END IF
+    // All subsequent lookups until the next change use the cached array: O(1) access
+    bsResult <- BinarySearch(sortedManifestCache, id)   // O(log n)
+
+    RETURN LookupResult(bstResult, bsResult)
+
+ON intakeParcel / removeParcel / resetAllData:
+    sortedManifestCache <- NULL           // Invalidate: forces rebuild on next lookup
+END FUNCTION
 ```
 
 ---

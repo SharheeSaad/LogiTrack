@@ -4,12 +4,13 @@
 
 ## 1. Team Responsibility Matrix
 
-| Project Module | 2-Member Split | 3-Member Split | 4-Member Split (Guideline Option) |
+| Area | Modules | Owner (Name & ID) | Must Be Able to Explain |
 |---|---|---|---|
-| `com.logitrack.model` + `ParcelPriorityQueue` + `BayCircularQueue` | Member A | Member A | Member A (Models + Priority Queue) / Member B (Circular Queue) |
-| `ParcelBST` + `ParcelMergeSort` + `ParcelBinarySearch` | Member B | Member B | Member C (`ParcelBST`) / Member D (MergeSort + Binary Search) |
-| `LogiTrackEngine` + `LogiTrackTestSuite` + `BenchmarkRunner` | Member A & B (Joint) | Member C | Joint integration & testing |
-| Future Swing GUI (`com.logitrack.ui`) & Report/Slides | Member A (West/East) & B (Center/South) | Member C (Frame/Theme) & A/B (Panels) | One panel/presenter per member |
+| Models + Min-Heap Priority Queue | `com.logitrack.model.*`, `ParcelPriorityQueue` | `<Name 1 (ID 1)>` | Sift-up / sift-down, FIFO tie-break via `arrivalSequence`, dynamic resize, why a heap beats a sorted list |
+| Circular Queue + Bays | `BayCircularQueue`, `DeliveryBay` | `<Name 2 (ID 2)>` | Modulo-wrap `(index + 1) % capacity`, full vs. empty tracking, $O(1)$ rotation with zero shifting |
+| BST + Binary Search | `ParcelBST`, `ParcelBinarySearch` | `<Name 3 (ID 3)>` | Iterative insert/search ($O(1)$ stack), 3-case deletion with in-order successor, sorted-manifest cache invalidation, worst-case $O(n)$ skew |
+| MergeSort + Engine + Tests | `ParcelMergeSort`, `LogiTrackEngine`, `DiagnosticsService` | `<Name 4 (ID 4)>` | Stability via `<=` comparisons, merge step, 3-DS coordination, tests 18 & 19 |
+| Swing GUI & Report/Slides | `com.logitrack.ui`, `docs/*`, slides | Shared (one panel/section each) | Each member owns their assigned report section and slides |
 
 ---
 
@@ -23,6 +24,7 @@
    - Demonstrate cancelling an `IN_QUEUE` parcel (`PKG-6000`), explaining how it cleanly removes from **both** the Min-Heap and the BST.
    - Explain the 0-child, 1-child, and 2-child (In-Order Successor) BST deletion cases.
 5. **Stage 4 — Stable MergeSort & Benchmarks (45s):** Sort manifest by `WEIGHT_ASC` / `DESTINATION_ZONE` and show the `100` to `100,000` benchmark scaling table confirming $O(n \log n)$ and $O(\log n)$ behavior.
+6. **Tab 3: 19/19 PASS + benchmark chart.** *"Test 18 guards the manifest cache: it inserts, deletes and resets while checking Binary Search indices are always correct. Test 19 shows worst-case BST: 500 ascending IDs → height 499, last key needs 500 comparisons."*
 
 ---
 

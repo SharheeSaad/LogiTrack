@@ -16,7 +16,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Central coordination controller connecting external interfaces (CLI / future Swing GUI)
+ * Central coordination controller connecting external interfaces (CLI / Swing GUI)
  * with the three custom data structures and two core algorithms.
  *
  * <p>Uses only raw expandable arrays internally for activity log storage so no hidden
@@ -30,6 +30,13 @@ public class LogiTrackEngine {
     private final ParcelPriorityQueue priorityQueue;
     private final BayCircularQueue bayCircularQueue;
     private final ParcelBST parcelBST;
+
+    /**
+     * Parcels sorted by tracking ID, built from the BST's in-order traversal (O(n)) and reused
+     * by every Binary Search. It is thrown away whenever the BST changes (insert / delete / reset),
+     * so each lookup is O(log n) and the O(n) rebuild only happens after a change.
+     */
+    private Parcel[] sortedManifestCache;
 
     private int nextVanNumber;
     private String[] activityLog;
@@ -70,6 +77,7 @@ public class LogiTrackEngine {
 
         parcelBST.insert(parcel);
         priorityQueue.enqueue(parcel);
+        sortedManifestCache = null;
 
         String msg = String.format("Intook %s (%s, %s, %.2f kg) -> BST + Min-Heap [queueSize=%d]",
                 parcel.getFormattedId(), parcel.getPriority(), parcel.getDestinationZone(),
@@ -153,8 +161,12 @@ public class LogiTrackEngine {
     }
 
     /**
-     * Stage 3 (Registry &amp; Dual Lookup): Runs both direct {@link ParcelBST#searchWithMetrics(int)}
-     * and {@link ParcelBinarySearch#search(Parcel[], int)} over the sorted in-order manifest.
+     * Stage 3 (Registry &amp; Dual Lookup): finds a parcel two ways so the results can be compared:
+     * <ol>
+     *   <li>{@link ParcelBST#searchWithMetrics(int)}: walks the tree, O(h).</li>
+     *   <li>{@link ParcelBinarySearch#search(Parcel[], int)}: halves the sorted manifest, O(log n).
+     *       The manifest is cached, so the O(n) rebuild is paid only after the registry changed.</li>
+     * </ol>
      */
     public LookupResult lookupParcel(int trackingId) {
         if (trackingId <= 0) {
@@ -163,26 +175,29 @@ public class LogiTrackEngine {
 
         long bstStart = System.nanoTime();
         ParcelBST.BSTSearchResult bstResult = parcelBST.searchWithMetrics(trackingId);
-        long bstEnd = System.nanoTime();
+        long bstNanos = System.nanoTime() - bstStart;
 
-        Parcel[] sortedManifest = parcelBST.inOrderTraversal();
+        boolean rebuilt = (sortedManifestCache == null);
+        Parcel[] manifest = sortedManifest();          // O(n) only when rebuilt, otherwise O(1)
 
         long bsStart = System.nanoTime();
-        SearchResult bsResult = ParcelBinarySearch.search(sortedManifest, trackingId);
-        long bsEnd = System.nanoTime();
+        SearchResult bsResult = ParcelBinarySearch.search(manifest, trackingId);
+        long bsNanos = System.nanoTime() - bsStart;
 
-        LookupResult result = new LookupResult(
-                trackingId,
-                bstResult.getParcel(),
-                bstResult.getComparisons(),
-                bstEnd - bstStart,
-                bsResult.getIndex(),
-                bsResult.getComparisons(),
-                bsEnd - bsStart,
-                sortedManifest.length
-        );
-        logEvent("LOOKUP O(log n): " + result.getSummary());
+        LookupResult result = new LookupResult(trackingId, bstResult.getParcel(),
+                bstResult.getComparisons(), bstNanos,
+                bsResult.getIndex(), bsResult.getComparisons(), bsNanos, manifest.length);
+        logEvent("LOOKUP: " + result.getSummary()
+                + (rebuilt ? " [manifest rebuilt: O(n) once]" : " [cached manifest]"));
         return result;
+    }
+
+    /** Returns the cached sorted manifest, building it from the BST if the cache is empty. */
+    private Parcel[] sortedManifest() {
+        if (sortedManifestCache == null) {
+            sortedManifestCache = parcelBST.inOrderTraversal();
+        }
+        return sortedManifestCache;
     }
 
     /**
@@ -216,6 +231,7 @@ public class LogiTrackEngine {
         }
 
         parcelBST.delete(trackingId);
+        sortedManifestCache = null;
         String action = target.getStatus() == ParcelStatus.IN_QUEUE
                 ? "Cancelled IN_QUEUE parcel (removed from Heap + BST)"
                 : "Removed DISPATCHED parcel from BST";
@@ -231,7 +247,7 @@ public class LogiTrackEngine {
         if (criteria == null) {
             throw new IllegalArgumentException("SortCriteria must not be null.");
         }
-        Parcel[] manifest = parcelBST.inOrderTraversal();
+        Parcel[] manifest = getInOrderManifest();
         long start = System.nanoTime();
         ParcelMergeSort.sort(manifest, criteria);
         long elapsed = System.nanoTime() - start;
@@ -250,7 +266,7 @@ public class LogiTrackEngine {
         if (criteria == null) {
             throw new IllegalArgumentException("SortCriteria must not be null.");
         }
-        Parcel[] manifest = parcelBST.inOrderTraversal();
+        Parcel[] manifest = getInOrderManifest();
         long start = System.nanoTime();
         ParcelMergeSort.sort(manifest, SortCriteria.PRIORITY_ORDER);
         if (criteria != SortCriteria.PRIORITY_ORDER) {
@@ -302,6 +318,7 @@ public class LogiTrackEngine {
         priorityQueue.clear();
         bayCircularQueue.clear();
         parcelBST.clear();
+        sortedManifestCache = null;
         nextVanNumber = 101;
         activityLog = new String[INITIAL_LOG_CAPACITY];
         logSize = 0;
@@ -345,34 +362,6 @@ public class LogiTrackEngine {
     }
 
     /**
-     * Resolves a human-friendly status label including the active bay number when loaded.
-     */
-    public String getParcelDisplayStatus(Parcel parcel) {
-        if (parcel == null) {
-            return "";
-        }
-        if (parcel.getStatus() == ParcelStatus.IN_QUEUE) {
-            return "In Queue";
-        }
-        if (parcel.getStatus() == ParcelStatus.DISPATCHED) {
-            return "Dispatched";
-        }
-        DeliveryBay[] slots = bayCircularQueue.getSlotSnapshot();
-        for (int i = 0; i < slots.length; i++) {
-            DeliveryBay bay = slots[i];
-            if (bay != null) {
-                Parcel[] loaded = bay.getLoadedParcelsSnapshot();
-                for (int j = 0; j < loaded.length; j++) {
-                    if (loaded[j].getTrackingId() == parcel.getTrackingId()) {
-                        return "In Bay " + bay.getBayNumber();
-                    }
-                }
-            }
-        }
-        return "Loaded in Bay";
-    }
-
-    /**
      * Suggests the next unused 4-digit tracking ID starting from 1001.
      */
     public int suggestNextTrackingId() {
@@ -403,8 +392,12 @@ public class LogiTrackEngine {
         return bayCircularQueue.getRearIndex();
     }
 
+    /** Returns a copy of the manifest sorted by tracking ID, safe for callers to modify or re-sort. */
     public Parcel[] getInOrderManifest() {
-        return parcelBST.inOrderTraversal();
+        Parcel[] cached = sortedManifest();
+        Parcel[] copy = new Parcel[cached.length];
+        System.arraycopy(cached, 0, copy, 0, cached.length);
+        return copy;
     }
 
     public ParcelBST.BSTNode getBSTRoot() {
@@ -442,31 +435,36 @@ public class LogiTrackEngine {
     }
 
     /**
-     * Returns a plain-English live status including bay and van identifiers when loaded.
+     * Returns a plain-English live status, including bay and van identifiers when loaded.
      */
     public String getParcelFriendlyStatus(Parcel parcel) {
         if (parcel == null) {
             return "";
         }
-        if (parcel.getStatus() == ParcelStatus.IN_QUEUE) {
-            return ParcelStatus.IN_QUEUE.getFriendlyLabel();
+        if (parcel.getStatus() == ParcelStatus.LOADED_IN_BAY) {
+            DeliveryBay bay = findBayHolding(parcel);
+            if (bay != null) {
+                return "In Bay " + bay.getBayNumber() + " (" + bay.getVanId() + ")";
+            }
         }
-        if (parcel.getStatus() == ParcelStatus.DISPATCHED) {
-            return ParcelStatus.DISPATCHED.getFriendlyLabel();
-        }
+        return parcel.getStatus().getFriendlyLabel();
+    }
+
+    /** Scans the (at most 4) bays for the one currently holding {@code parcel}; null if none. */
+    private DeliveryBay findBayHolding(Parcel parcel) {
         DeliveryBay[] slots = bayCircularQueue.getSlotSnapshot();
         for (int i = 0; i < slots.length; i++) {
-            DeliveryBay bay = slots[i];
-            if (bay != null) {
-                Parcel[] loaded = bay.getLoadedParcelsSnapshot();
-                for (int j = 0; j < loaded.length; j++) {
-                    if (loaded[j].getTrackingId() == parcel.getTrackingId()) {
-                        return "In Bay " + bay.getBayNumber() + " (" + bay.getVanId() + ")";
-                    }
+            if (slots[i] == null) {
+                continue;
+            }
+            Parcel[] loaded = slots[i].getLoadedParcelsSnapshot();
+            for (int j = 0; j < loaded.length; j++) {
+                if (loaded[j].getTrackingId() == parcel.getTrackingId()) {
+                    return slots[i];
                 }
             }
         }
-        return ParcelStatus.LOADED_IN_BAY.getFriendlyLabel();
+        return null;
     }
 
     /**

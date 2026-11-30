@@ -16,7 +16,6 @@ public class ParcelPriorityQueue {
 
     private Parcel[] heap;
     private int size;
-    private int capacity;
 
     public ParcelPriorityQueue() {
         this(DEFAULT_CAPACITY);
@@ -26,8 +25,7 @@ public class ParcelPriorityQueue {
         if (initialCapacity <= 0) {
             throw new IllegalArgumentException("Initial heap capacity must be positive: " + initialCapacity);
         }
-        this.capacity = initialCapacity;
-        this.heap = new Parcel[this.capacity];
+        this.heap = new Parcel[initialCapacity];
         this.size = 0;
     }
 
@@ -41,7 +39,7 @@ public class ParcelPriorityQueue {
         if (parcel == null) {
             throw new IllegalArgumentException("Cannot enqueue a null parcel.");
         }
-        if (size == capacity) {
+        if (size == heap.length) {
             resize();
         }
         heap[size] = parcel;
@@ -142,7 +140,7 @@ public class ParcelPriorityQueue {
     }
 
     public int getCapacity() {
-        return capacity;
+        return heap.length;
     }
 
     public boolean isEmpty() {
@@ -160,13 +158,11 @@ public class ParcelPriorityQueue {
     }
 
     private void resize() {
-        int newCapacity = capacity * 2;
-        Parcel[] expanded = new Parcel[newCapacity];
+        Parcel[] expanded = new Parcel[heap.length * 2];
         for (int i = 0; i < size; i++) {
             expanded[i] = heap[i];
         }
-        this.heap = expanded;
-        this.capacity = newCapacity;
+        heap = expanded;
     }
 
     private void siftUp(int index) {

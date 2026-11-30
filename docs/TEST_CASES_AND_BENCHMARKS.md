@@ -23,36 +23,53 @@ All tests and benchmarks below were executed against the compiled Java codebase 
 | 13 | Engine `IN_QUEUE` Cancellation (Heap + BST) | Integration / Consistency | Cancels top-priority `IN_QUEUE` parcel (`1002`); verifies both BST and Heap counts drop and next dispatch skips `1002` in favor of `1003`. | **PASS** |
 | 14 | Engine `LOADED_IN_BAY` Guard & `DISPATCHED` Delete | Error Handling / Guard | Asserts `removeParcel` refuses deleting a `LOADED_IN_BAY` parcel until forced bay rotation transitions it to `DISPATCHED`. | **PASS** |
 | 15 | Model Validation Constraints | Invalid Input | Asserts `IllegalArgumentException` for ID `<= 0`, blank recipient, blank zone, negative weight, null priority, and bay number `<= 0`. | **PASS** |
+| 16 | Engine Reset Clears All Structures | Normal / Boundary | Calls `resetAllData()`; verifies heap, BST and bays return to initial empty state; confirms no residual parcels survive. | **PASS** |
+| 17 | Excel/CSV Import & Parse | Integration / I/O | Writes a `.xlsx` workbook and a CSV file programmatically; imports via `ExcelParcelImporter`; verifies tracking IDs and field values round-trip correctly. | **PASS** |
+| 18 | Cached Sorted Manifest Stays Correct | Boundary / Cache | Inserts parcels, performs lookup (builds cache), inserts another parcel (invalidates cache), deletes a parcel (re-invalidates), verifies Binary Search index is correct after each mutation; confirms sorting a returned copy cannot corrupt the cache. | **PASS** |
+| 19 | BST Sorted Insertion Degenerates to O(n) | Boundary / Worst-Case | Inserts 500 parcels with ascending IDs; asserts height equals 499 (straight line), last key requires 500 comparisons, and `inOrderTraversal` still returns all 500 nodes correctly. | **PASS** |
+
+**Rubric Coverage Summary:**
+
+| Rubric Category | Tests |
+|---|---|
+| Normal Data | 1, 3, 5, 7, 8, 10, 12 |
+| Empty Structure | 4, 6, 9 |
+| Invalid Input | 4, 6, 9, 15 |
+| Duplicate Value | 7, 12 (duplicate ID rejection) |
+| Boundary Cases | 2 (heap resize), 5 (12+ rotations), 9 (single-node root delete), 18 (cache after mutations), 19 (skewed tree) |
 
 ---
 
-## 2. Observed Test Output (`scripts\test.ps1`)
+## 2. Observed Test Output (`java LogiTrack.java test`)
 
 ```text
-Compiled 19 Java source files into F:\code\Logitrack\out
-=== Running LogiTrack Automated Test Suite ===
-[PASS] 1. Priority Queue: Priority Overtaking & FIFO Tie-Breaking
-[PASS] 2. Priority Queue: Dynamic Capacity Resizing (2x)
-[PASS] 3. Priority Queue: Non-Mutating Snapshot & Cancellation
-[PASS] 4. Priority Queue: Empty & Invalid Operations
-[PASS] 5. Circular Queue: O(1) 12+ Consecutive Bay Rotations
-[PASS] 6. Circular Queue: Empty, Full & Invalid Operations
-[PASS] 7. BST: Insert, Duplicate Rejection, Search & In-Order Traversal
-[PASS] 8. BST: Deletion Across 0-Child, 1-Child & 2-Child Cases
-[PASS] 9. BST: Empty, Root Deletion & Invalid Inputs
+=== LogiTrack Verification Test Suite ===
+[PASS]  1. Priority Queue: Priority Overtaking & FIFO Tie-Breaking
+[PASS]  2. Priority Queue: Dynamic Capacity Resizing (2x)
+[PASS]  3. Priority Queue: Non-Mutating Snapshot & Cancellation
+[PASS]  4. Priority Queue: Empty & Invalid Operations
+[PASS]  5. Circular Queue: O(1) 12+ Consecutive Bay Rotations
+[PASS]  6. Circular Queue: Empty, Full & Invalid Operations
+[PASS]  7. BST: Insert, Duplicate Rejection, Search & In-Order Traversal
+[PASS]  8. BST: Deletion Across 0-Child, 1-Child & 2-Child Cases
+[PASS]  9. BST: Empty, Root Deletion & Invalid Inputs
 [PASS] 10. MergeSort: All Criteria, Stability & Edge Arrays
 [PASS] 11. Binary Search: Hit/Miss Step Counts & Boundary Cases
 [PASS] 12. Engine: Full 4-Stage Pipeline & Bay Auto-Rotation
 [PASS] 13. Engine: IN_QUEUE Deletion Removes From Both Heap & BST
 [PASS] 14. Engine: LOADED_IN_BAY Deletion Guard & DISPATCHED Removal
 [PASS] 15. Model: Validation Constraints for Parcel & DeliveryBay
+[PASS] 16. Engine: Reset All Data Clears Heap, BST & Resets Bays
+[PASS] 17. Excel Importer: Write & Parse .xlsx Workbook and CSV
+[PASS] 18. Engine: Cached Sorted Manifest Stays Correct After Insert, Delete & Reset
+[PASS] 19. BST: Sorted Insertion Degenerates To O(n) (Worst Case)
 
-Test Summary: 15 passed, 0 failed (Total: 15)
+Test Summary: 19 passed, 0 failed (Total: 19)
 ```
 
 ---
 
-## 3. Observed Empirical Benchmarks (`scripts\benchmark.ps1`)
+## 3. Observed Empirical Benchmarks (`java LogiTrack.java benchmark`)
 
 ```text
 === LogiTrack Empirical Big-O Benchmark Runner ===
@@ -68,7 +85,7 @@ N          | MergeSort (ms)  | BinarySearch (ns)  | Avg BS Steps     | PQ Heapif
 
 ---
 
-## 4. Observed End-to-End CLI Pipeline Output (`scripts\run-cli.ps1`)
+## 4. Observed End-to-End CLI Pipeline Output (`java LogiTrack.java cli`)
 
 ```text
 === LogiTrack: Smart Parcel Hub & Dynamic Dispatch Engine ===
