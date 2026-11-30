@@ -52,6 +52,7 @@ public class DiagnosticsPanel extends JPanel {
     private boolean initializedOnce = false;
     private DiagnosticsService.BenchmarkSample[] lastSamples = new DiagnosticsService.BenchmarkSample[0];
     private DiagnosticsService.TestCaseResult[] lastTestResults = new DiagnosticsService.TestCaseResult[0];
+    private volatile double lastTestElapsedMs = -1;
 
     public DiagnosticsPanel() {
         setBackground(Theme.CANVAS_BG);
@@ -262,11 +263,18 @@ public class DiagnosticsPanel extends JPanel {
 
     private void executeUnitTestsAsync() {
         runTestsBtn.setEnabled(false);
+        runTestsBtn.setText("Running...");
+        testSuiteCard.setContent(
+                lastTestResults.length > 0 ? "-- / " + lastTestResults.length : "-- / --",
+                "Running...");
         SwingWorker<DiagnosticsService.TestCaseResult[], Void> worker =
                 new SwingWorker<DiagnosticsService.TestCaseResult[], Void>() {
                     @Override
                     protected DiagnosticsService.TestCaseResult[] doInBackground() {
-                        return DiagnosticsService.runAllVerificationTests();
+                        long startNs = System.nanoTime();
+                        DiagnosticsService.TestCaseResult[] results = DiagnosticsService.runAllVerificationTests();
+                        lastTestElapsedMs = (System.nanoTime() - startNs) / 1_000_000.0;
+                        return results;
                     }
 
                     @Override
@@ -276,6 +284,7 @@ public class DiagnosticsPanel extends JPanel {
                         } catch (Exception ex) {
                             testSuiteCard.setContent("Error", ex.getMessage());
                         } finally {
+                            runTestsBtn.setText(dsaMode ? "Run Unit Tests" : "Run System Checks");
                             runTestsBtn.setEnabled(true);
                         }
                     }
@@ -429,9 +438,12 @@ public class DiagnosticsPanel extends JPanel {
             testListPanel.add(row);
         }
 
-        String sub = dsaMode
+        String statusText = dsaMode
                 ? (passed == lastTestResults.length ? "Passed" : (lastTestResults.length - passed) + " Failed")
                 : (passed == lastTestResults.length ? "All Rules Verified" : (lastTestResults.length - passed) + " Attention Needed");
+        String sub = lastTestElapsedMs >= 0
+                ? String.format("%s \u2022 %.1f ms", statusText, lastTestElapsedMs)
+                : statusText;
         testSuiteCard.setContent(passed + " / " + lastTestResults.length, sub);
         testListPanel.revalidate();
         testListPanel.repaint();
