@@ -26,7 +26,7 @@ A pure, dependency-free **Java (JDK 21)** desktop simulation of an automated cou
 ```text
 LogiTrack/
 ├── src/com/logitrack/
-│   ├── Main.java                             # Swing GUI launcher (default) or 4-stage CLI runner (--cli)
+│   ├── Main.java                             # Swing GUI launcher
 │   ├── ui/
 │   │   ├── Theme.java                        # Warm #F8F6F5 / #FF3301-#FF6100 palette & typography
 │   │   ├── UiWidgets.java                    # Rounded cards, pill buttons, search pills, badges, bars
@@ -60,58 +60,38 @@ LogiTrack/
 │       ├── DispatchResult.java               # Dispatch & bay rotation response
 │       ├── LookupResult.java                 # Side-by-side BST vs Binary Search metrics
 │       ├── ManifestResult.java               # Sorted manifest + elapsed nanoseconds
-│       ├── DiagnosticsService.java           # 19 verification tests + benchmark harness (Tab 3 and test/ both use it)
+│       ├── DiagnosticsService.java           # 19 verification tests + benchmark harness (used by Tab 3)
 │       └── ExcelParcelImporter.java          # Optional .xlsx/.csv bulk import (convenience only, not part of the DSA)
-├── test/com/logitrack/test/
-│   ├── LogiTrackTestSuite.java               # 19 automated test groups (normal, empty, invalid, dup, boundary)
-│   └── BenchmarkRunner.java                  # Empirical System.nanoTime() scaling suite (N = 10^2 .. 10^5)
 ├── sample_parcels.xlsx                       # Sample data for the optional Excel import
-├── LogiTrack.java                            # Cross-platform interactive CLI launcher (Windows / Linux / macOS)
 └── docs/
     ├── DESIGN.md                             # Architecture, DS/algorithm design, complexity analysis, limitations
     ├── ALGORITHMS_PSEUDOCODE.md              # Step-by-step pseudocode for all DS & algorithms
-    ├── TEST_CASES_AND_BENCHMARKS.md          # Test matrix, console output & observed benchmark tables
+    ├── TEST_CASES_AND_BENCHMARKS.md          # Test matrix & observed benchmark tables
     └── screenshots/                          # GUI screenshots
 ```
 
 ---
 
-## Build, Test & Run (Cross-Platform — Windows, Linux, macOS)
+## Build & Run
 
 Requires **JDK 21** (e.g. `sudo apt install openjdk-21-jdk` on Ubuntu/Debian, or Eclipse Temurin JDK 21 on Windows/macOS).
 
-Run the interactive cross-platform launcher from the repository root:
+Compile and launch the Swing Desktop GUI from the repository root:
 
 ```bash
-java LogiTrack.java
-```
-
-This opens a selectable menu for **Build**, **Run Swing GUI**, **Run CLI Demo**, **Run Verification Tests (19)**, **Run Benchmarks**, and **Clean**. You can also pass an action directly:
-
-```bash
-java LogiTrack.java gui        # Compile and launch Swing Desktop GUI
-java LogiTrack.java test       # Compile and run all 19 automated test groups
-java LogiTrack.java benchmark  # Compile and run empirical Big-O benchmarks (N = 100..100,000)
-java LogiTrack.java cli        # Compile and run the 4-stage console demonstration
-java LogiTrack.java build      # Compile all source and test files into out/
-```
-
-Or compile and run manually from the repository root with JDK 21 on `PATH` (PowerShell example):
-
-```powershell
-mkdir out -Force
-javac -encoding UTF-8 -d out (Get-ChildItem src, test -Filter *.java -Recurse).FullName
-java -cp out com.logitrack.test.LogiTrackTestSuite
-java -cp out com.logitrack.test.BenchmarkRunner
+mkdir -p out
+javac -encoding UTF-8 -d out $(find src -name "*.java")
 java -cp out com.logitrack.Main
 ```
+
+Verification tests (19 groups) and empirical benchmarks ($N = 100 \dots 100{,}000$) are built directly into Tab 3 (**Diagnostics & Benchmarks**) of the GUI.
 
 ---
 
 ## Verified Summary
 
 - **Automated Tests:** `19 passed, 0 failed` across Normal Data, Empty Structures, Invalid Inputs, Duplicate Keys, Boundary Cases, Bay Rotations, Heap Cancellations, and 0/1/2-Child BST Deletions.
-- **Empirical Scaling (`BenchmarkRunner`):**
+- **Empirical Scaling (`DiagnosticsService`):**
   - `ParcelMergeSort`: `0.0125 ms` ($N=100$) → `0.6865 ms` ($N=1{,}000$) → `1.3125 ms` ($N=10{,}000$) → `17.9795 ms` ($N=100{,}000$).
   - `ParcelBinarySearch`: `6.03` avg steps ($N=100$) → `9.21` ($N=1{,}000$) → `12.69` ($N=10{,}000$) → `15.95` ($N=100{,}000$), confirming logarithmic $O(\log n)$ growth.
 

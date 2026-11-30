@@ -16,8 +16,8 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Central coordination controller connecting external interfaces (CLI / Swing GUI)
- * with the three custom data structures and two core algorithms.
+ * Central coordination controller connecting the Swing GUI with the three custom
+ * data structures and two core algorithms.
  *
  * <p>Uses only raw expandable arrays internally for activity log storage so no hidden
  * {@code java.util} collections exist anywhere in the operational core.</p>

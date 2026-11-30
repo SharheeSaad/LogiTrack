@@ -15,8 +15,8 @@ import com.logitrack.model.PriorityLevel;
 import java.util.Random;
 
 /**
- * Shared verification and empirical Big-O benchmarking service consumed by both
- * the CLI test/benchmark runners and the Swing Diagnostics &amp; Benchmarks tab.
+ * Shared verification and empirical Big-O benchmarking service consumed by
+ * the Swing Diagnostics &amp; Benchmarks tab.
  *
  * <p>Uses pure raw arrays for all internal records to remain strictly compliant with
  * the custom-DSA guideline.</p>

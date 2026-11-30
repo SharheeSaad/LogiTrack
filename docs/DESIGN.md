@@ -52,8 +52,7 @@ LogiTrack enforces clean separation between domain models, raw data structures, 
 - **`com.logitrack.algorithms`**: `SortCriteria`, `ParcelMergeSort`, `SearchResult`, `ParcelBinarySearch`
 - **`com.logitrack.engine`**: `LogiTrackEngine`, `OperationResult`, `DispatchResult`, `LookupResult`, `ManifestResult`
 - **`com.logitrack.ui`**: Swing desktop GUI
-- **`com.logitrack.Main`**: GUI launcher / console pipeline runner (`--cli`)
-- **`com.logitrack.test`**: `LogiTrackTestSuite`, `BenchmarkRunner`
+- **`com.logitrack.Main`**: Swing GUI launcher
 
 All internal activity logs and snapshots inside `LogiTrackEngine` use raw expandable Java arrays (`String[]`, `Parcel[]`) rather than `ArrayList`, so no hidden fourth data structure is involved.
 
@@ -117,13 +116,13 @@ The project uses **two algorithms**: **Stable Merge Sort** (`ParcelMergeSort`) a
 
 ## 7. Testing Summary
 
-All **19** automated test groups in `com.logitrack.engine.DiagnosticsService` passed (`19 passed, 0 failed`) covering normal flows, empty structures, invalid inputs, duplicate tracking IDs, and boundary edge cases. Tests 18 and 19 specifically verify the sorted-manifest cache (§6b) and worst-case BST skew. See [TEST_CASES_AND_BENCHMARKS.md](TEST_CASES_AND_BENCHMARKS.md) for the complete test matrix and console transcript.
+All **19** automated test groups in `com.logitrack.engine.DiagnosticsService` passed (`19 passed, 0 failed`) covering normal flows, empty structures, invalid inputs, duplicate tracking IDs, and boundary edge cases. Tests 18 and 19 specifically verify the sorted-manifest cache (§6b) and worst-case BST skew. See [TEST_CASES_AND_BENCHMARKS.md](TEST_CASES_AND_BENCHMARKS.md) for the complete test matrix and observed output.
 
 ---
 
 ## 8. Empirical Benchmark Results (`System.nanoTime()`)
 
-Executed via `com.logitrack.test.BenchmarkRunner` on Eclipse Temurin JDK 21.0.13 after JVM warm-up (median of 15 trials for MergeSort; 10,000 queries with 20% deliberate misses for Binary Search, and 10,000 random hit queries for BST Search). Timings vary a few percent between runs and machines due to JIT compilation and garbage collection; re-run `java LogiTrack.java benchmark` to reproduce. The Binary Search step counts below are deterministic and machine-independent:
+Executed via `com.logitrack.engine.DiagnosticsService` (available in Tab 3 of the GUI) on Eclipse Temurin JDK 21.0.13 after JVM warm-up (median of 15 trials for MergeSort; 10,000 queries with 20% deliberate misses for Binary Search, and 10,000 random hit queries for BST Search). Timings vary a few percent between runs and machines due to JIT compilation and garbage collection; re-run from the **Diagnostics & Benchmarks** tab in the GUI to reproduce. The Binary Search step counts below are deterministic and machine-independent:
 
 | Dataset Size ($N$) | MergeSort Avg (ms) | BinarySearch Avg (ns) | BinarySearch Avg Steps | PQ Enqueue+Dequeue All (ms) | BST Search Avg (ns) |
 |---:|---:|---:|---:|---:|---:|
@@ -140,7 +139,6 @@ Executed via `com.logitrack.test.BenchmarkRunner` on Eclipse Temurin JDK 21.0.13
 
 ## 9. GUI Screenshots
 
-- **CLI output:** Captured in [TEST_CASES_AND_BENCHMARKS.md](TEST_CASES_AND_BENCHMARKS.md).
 - **Swing GUI Screenshots (`com.logitrack.ui`):**
   - Tab 1 (Live Hub Operations — Priority Queue, BST Visualizer & Circular Loading Bays): [tab1_live_hub.png](screenshots/tab1_live_hub.png)
   - Tab 2 (Manifest & Sort — MergeSort & Binary Search Highlight): [tab2_manifest_sort.png](screenshots/tab2_manifest_sort.png)
