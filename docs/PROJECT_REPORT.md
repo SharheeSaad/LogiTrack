@@ -10,12 +10,12 @@
 
 ### Team & Module Ownership
 
-| Member | Student ID | Modules | Report Section | Slides |
-|---|---|---|---|---|
-| `<Name 1>` | `<ID 1>` | Heap (`ParcelPriorityQueue`) + `model/*` | §4.1 | 2, 5 |
-| `<Name 2>` | `<ID 2>` | Circular Queue (`BayCircularQueue`) + `DeliveryBay` | §4.2 | 5 |
-| `<Name 3>` | `<ID 3>` | BST (`ParcelBST`) + Binary Search (`ParcelBinarySearch`) | §4.3, §5.2 | 5, 6 |
-| `<Name 4>` | `<ID 4>` | MergeSort (`ParcelMergeSort`) + `LogiTrackEngine` + `DiagnosticsService` | §5.1, §7 | 6, 8 |
+| Member | Student ID | Modules | Report Section |
+|---|---|---|---|
+| `Sadika Ahmed Mahira` | `1702400196` | Heap (`ParcelPriorityQueue`) + `model/*` | §4.1 |
+| `Sharhee Saad Imam` | `1702400203` | Circular Queue (`BayCircularQueue`) + `DeliveryBay` + MergeSort (`ParcelMergeSort`) | §4.2, §5.1 |
+| `Adesh Khan` | `1702400220` | BST (`ParcelBST`) + Binary Search (`ParcelBinarySearch`) | §4.3, §5.2 |
+| `Hossain Mohammed Alfee Shahriar` | `1702500237` | `LogiTrackEngine` + `DiagnosticsService` (Summary / Demo) | §7 |
 
 ---
 
