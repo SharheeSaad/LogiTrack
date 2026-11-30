@@ -24,7 +24,7 @@ public class MainDashboard extends JFrame {
     private final ManifestSortPanel manifestSortPanel;
     private final DiagnosticsPanel diagnosticsPanel;
 
-    private boolean dsaMode = false;
+    private boolean dsaMode = true;   // examiners should see Min-Heap / BST / O(n) terms from the start
     private boolean darkMode = false;
 
     public MainDashboard() {
@@ -68,7 +68,7 @@ public class MainDashboard extends JFrame {
 
         add(sidebarPanel, BorderLayout.WEST);
         add(contentContainer, BorderLayout.CENTER);
-        setDsaMode(false);
+        setDsaMode(true);
         setDarkMode(false);
         switchTab(SidebarPanel.NavTab.LIVE_HUB);
     }

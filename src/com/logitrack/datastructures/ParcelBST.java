@@ -71,126 +71,112 @@ public class ParcelBST {
     }
 
     /**
-     * Inserts a parcel into the BST keyed on {@code trackingId}.
-     * Rejects duplicate tracking IDs cleanly without modifying the tree.
+     * Inserts a parcel, keyed on {@code trackingId}. Walks down one root-to-leaf path: O(h).
+     * Duplicate tracking IDs are rejected and the tree is left unchanged.
      *
      * @param parcel non-null parcel to insert
-     * @return true if inserted; false if a parcel with the same trackingId already exists
+     * @return true if inserted; false if the tracking ID already exists
      */
     public boolean insert(Parcel parcel) {
         if (parcel == null) {
             throw new IllegalArgumentException("Cannot insert a null parcel into BST.");
         }
-        boolean[] inserted = {false};
-        root = insertRecursive(root, parcel, inserted);
-        if (inserted[0]) {
+        BSTNode newNode = new BSTNode(parcel);
+        if (root == null) {
+            root = newNode;
             nodeCount++;
+            return true;
         }
-        return inserted[0];
-    }
 
-    private BSTNode insertRecursive(BSTNode node, Parcel parcel, boolean[] inserted) {
-        if (node == null) {
-            inserted[0] = true;
-            return new BSTNode(parcel);
-        }
         int id = parcel.getTrackingId();
-        int currentId = node.data.getTrackingId();
-        if (id < currentId) {
-            node.left = insertRecursive(node.left, parcel, inserted);
-        } else if (id > currentId) {
-            node.right = insertRecursive(node.right, parcel, inserted);
-        } else {
-            // Duplicate tracking ID rejected cleanly.
-            inserted[0] = false;
+        BSTNode current = root;
+        while (true) {
+            int currentId = current.data.getTrackingId();
+            if (id == currentId) {
+                return false;                       // duplicate key
+            }
+            if (id < currentId) {
+                if (current.left == null) {
+                    current.left = newNode;
+                    break;
+                }
+                current = current.left;
+            } else {
+                if (current.right == null) {
+                    current.right = newNode;
+                    break;
+                }
+                current = current.right;
+            }
         }
-        return node;
+        nodeCount++;
+        return true;
     }
 
     /**
-     * Searches the BST for {@code trackingId} in O(h) time (O(log n) average).
+     * Searches the BST for {@code trackingId} in O(h) time (O(log n) when the tree is balanced).
      *
-     * @param trackingId tracking ID to look up
-     * @return matching {@link Parcel}, or {@code null} if not found
+     * @return the matching {@link Parcel}, or {@code null} if not found
      */
     public Parcel search(int trackingId) {
         return searchWithMetrics(trackingId).getParcel();
     }
 
     /**
-     * Searches the BST while counting exact node comparisons executed.
+     * Same as {@link #search(int)} but also counts how many nodes were compared,
+     * so the GUI and report can show the real step count.
      */
     public BSTSearchResult searchWithMetrics(int trackingId) {
-        if (trackingId <= 0) {
-            return new BSTSearchResult(null, 0);
+        int comparisons = 0;
+        BSTNode current = root;
+        while (current != null) {
+            comparisons++;
+            int currentId = current.data.getTrackingId();
+            if (trackingId == currentId) {
+                return new BSTSearchResult(current.data, comparisons);
+            }
+            current = (trackingId < currentId) ? current.left : current.right;
         }
-        int[] comparisons = {0};
-        Parcel found = searchRecursive(root, trackingId, comparisons);
-        return new BSTSearchResult(found, comparisons[0]);
-    }
-
-    private Parcel searchRecursive(BSTNode node, int trackingId, int[] comparisons) {
-        if (node == null) {
-            return null;
-        }
-        comparisons[0]++;
-        int currentId = node.data.getTrackingId();
-        if (trackingId == currentId) {
-            return node.data;
-        }
-        if (trackingId < currentId) {
-            return searchRecursive(node.left, trackingId, comparisons);
-        }
-        return searchRecursive(node.right, trackingId, comparisons);
+        return new BSTSearchResult(null, comparisons);
     }
 
     /**
-     * Deletes the node matching {@code trackingId} across all 3 standard BST deletion cases:
-     * (1) leaf node, (2) single-child node, and (3) two-child node using In-Order Successor.
+     * Deletes the node matching {@code trackingId}, handling the 3 standard cases:
+     * (1) leaf, (2) one child, (3) two children (replace with the in-order successor).
      *
-     * @param trackingId target tracking key
      * @return true if found and deleted; false if not present
      */
     public boolean delete(int trackingId) {
-        if (trackingId <= 0 || root == null) {
+        if (search(trackingId) == null) {
             return false;
         }
-        boolean[] deleted = {false};
-        root = deleteRecursive(root, trackingId, deleted);
-        if (deleted[0]) {
-            nodeCount--;
-        }
-        return deleted[0];
+        root = deleteNode(root, trackingId);
+        nodeCount--;
+        return true;
     }
 
-    private BSTNode deleteRecursive(BSTNode node, int trackingId, boolean[] deleted) {
-        if (node == null) {
-            return null;
-        }
+    /** Removes {@code trackingId} from the subtree at {@code node}; returns the new subtree root. */
+    private BSTNode deleteNode(BSTNode node, int trackingId) {
         int currentId = node.data.getTrackingId();
         if (trackingId < currentId) {
-            node.left = deleteRecursive(node.left, trackingId, deleted);
-        } else if (trackingId > currentId) {
-            node.right = deleteRecursive(node.right, trackingId, deleted);
-        } else {
-            deleted[0] = true;
-            // Case 1: Leaf node
-            if (node.left == null && node.right == null) {
-                return null;
-            }
-            // Case 2: Single-child node
-            if (node.left == null) {
-                return node.right;
-            }
-            if (node.right == null) {
-                return node.left;
-            }
-            // Case 3: Two children — replace with In-Order Successor (minimum in right subtree)
-            BSTNode successor = findMin(node.right);
-            node.data = successor.data;
-            boolean[] successorDeleted = {false};
-            node.right = deleteRecursive(node.right, successor.data.getTrackingId(), successorDeleted);
+            node.left = deleteNode(node.left, trackingId);
+            return node;
         }
+        if (trackingId > currentId) {
+            node.right = deleteNode(node.right, trackingId);
+            return node;
+        }
+
+        // Found the node to delete.
+        if (node.left == null) {
+            return node.right;                      // case 1 (leaf) and case 2 (right child only)
+        }
+        if (node.right == null) {
+            return node.left;                       // case 2 (left child only)
+        }
+        BSTNode successor = findMin(node.right);    // case 3: smallest key in right subtree
+        node.data = successor.data;
+        node.right = deleteNode(node.right, successor.data.getTrackingId());
         return node;
     }
 
