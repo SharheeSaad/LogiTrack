@@ -25,8 +25,10 @@ A pure, dependency-free **Java (JDK 21)** desktop simulation of an automated cou
 
 ```text
 LogiTrack/
-├── src/com/logitrack/
-│   ├── Main.java                             # Swing GUI launcher
+├── src/
+│   ├── LogiTrack.java                        # Top-level launcher (delegates to com.logitrack.Main)
+│   └── com/logitrack/
+│       ├── Main.java                         # Swing GUI launcher
 │   ├── ui/
 │   │   ├── Theme.java                        # Warm #F8F6F5 / #FF3301-#FF6100 palette & typography
 │   │   ├── UiWidgets.java                    # Rounded cards, pill buttons, search pills, badges, bars
@@ -81,8 +83,10 @@ Compile and launch the Swing Desktop GUI from the repository root:
 ```bash
 mkdir -p out
 javac -encoding UTF-8 -d out $(find src -name "*.java")
-java -cp out com.logitrack.Main
+java -cp out LogiTrack
 ```
+
+You can also launch the packaged entry point directly with `java -cp out com.logitrack.Main`.
 
 Verification tests (19 groups) and empirical benchmarks ($N = 100 \dots 100{,}000$) are built directly into Tab 3 (**Diagnostics & Benchmarks**) of the GUI.
 
